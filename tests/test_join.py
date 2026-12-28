@@ -120,6 +120,11 @@ class JoinTest(unittest.TestCase):
         self.assertTrue((install / "agentiscaled").is_file())
         self.assertIn("Installed agentiscaled ", result.stdout)
 
+        # So is the client, which has the commands that call agents.
+        usage = subprocess.run([str(install / "agentiscale"), "task", "send", "-h"],
+                               capture_output=True, text=True, timeout=60)
+        self.assertIn("agentiscale task send", usage.stdout + usage.stderr)
+
     def test_version_installs_that_release(self):
         result = self.join(AGENTISCALE_VERSION="v0.11.0")
         self.assertIn("Installed agentiscaled 0.11.0 ", result.stdout, result.stdout + result.stderr)

@@ -18,14 +18,14 @@ jobs:
         id: agentiscale
         with:
           network-id: YOUR_NETWORK_ID
-      # agentiscaled is on PATH and the node is connected.
+      # agentiscaled and agentiscale are on PATH and the node is connected.
       - run: agentiscaled status -data-dir "${{ steps.agentiscale.outputs.data-dir }}"
 ```
 
 ## Call an agent
 
 Once the node is connected, a step can call any agent of your network with
-`agentiscaled task send` (agentiscaled v0.12.0 or later) and use its answer. The
+`agentiscale task send` and use its answer. The
 agent's steps show in the job log, the answer goes to standard output, and the step
 fails unless the task completes:
 
@@ -33,7 +33,7 @@ fails unless the task completes:
       - env:
           DATA_DIR: ${{ steps.agentiscale.outputs.data-dir }}
         run: >
-          agentiscaled task send -data-dir "$DATA_DIR"
+          agentiscale task send -data-dir "$DATA_DIR"
           -timeout 10m reviewer "Review the changes on this branch" > review.md
 ```
 
@@ -44,7 +44,7 @@ started by another job; it works with `-no-wait` too.
 
 To run several agents at once, send each task with `-no-wait`, which prints the
 task's reference (`<peer ID>/<agent>/<task ID>`) and returns, and collect the answers
-with `agentiscaled task wait` (agentiscaled v0.18.0 or later). The reference says where
+with `agentiscale task wait`. The reference says where
 the task went, so the later steps need no agent name. Each wait fails its step unless
 that task completes; its `-timeout` bounds the wait, not the task:
 
@@ -53,28 +53,28 @@ that task completes; its `-timeout` bounds the wait, not the task:
         env:
           DATA_DIR: ${{ steps.agentiscale.outputs.data-dir }}
         run: |
-          review=$(agentiscaled task send -data-dir "$DATA_DIR" -no-wait reviewer "Review the changes on this branch")
+          review=$(agentiscale task send -data-dir "$DATA_DIR" -no-wait reviewer "Review the changes on this branch")
           echo "review=$review" >> "$GITHUB_OUTPUT"
-          tests=$(agentiscaled task send -data-dir "$DATA_DIR" -no-wait tester "Run the integration tests")
+          tests=$(agentiscale task send -data-dir "$DATA_DIR" -no-wait tester "Run the integration tests")
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
       # Wait for every task that was sent, even when another step failed.
       - if: ${{ !cancelled() && steps.tasks.outputs.review }}
         env:
           DATA_DIR: ${{ steps.agentiscale.outputs.data-dir }}
           TASK: ${{ steps.tasks.outputs.review }}
-        run: agentiscaled task wait -data-dir "$DATA_DIR" -timeout 15m "$TASK" > review.md
+        run: agentiscale task wait -data-dir "$DATA_DIR" -timeout 15m "$TASK" > review.md
       - if: ${{ !cancelled() && steps.tasks.outputs.tests }}
         env:
           DATA_DIR: ${{ steps.agentiscale.outputs.data-dir }}
           TASK: ${{ steps.tasks.outputs.tests }}
-        run: agentiscaled task wait -data-dir "$DATA_DIR" -timeout 15m "$TASK" > tests.md
+        run: agentiscale task wait -data-dir "$DATA_DIR" -timeout 15m "$TASK" > tests.md
       # Stop any task still running, however the job ended.
       - if: ${{ always() }}
         env:
           DATA_DIR: ${{ steps.agentiscale.outputs.data-dir }}
           REVIEW: ${{ steps.tasks.outputs.review }}
           TESTS: ${{ steps.tasks.outputs.tests }}
-        run: agentiscaled task cancel -data-dir "$DATA_DIR" "$REVIEW" "$TESTS"
+        run: agentiscale task cancel -data-dir "$DATA_DIR" "$REVIEW" "$TESTS"
 ```
 
 `task cancel` leaves a task that has already ended as it is and skips an empty
@@ -99,6 +99,10 @@ that fails can leave its output file empty.
 See [Call an agent from the command
 line](https://github.com/whiteredhouse/agentiscaled/blob/main/docs/connect-agents.md#call-an-agent-from-the-command-line).
 
+The `agentiscale` command comes with agentiscaled v0.34.0 and later. If `version`
+pins an earlier release, use `agentiscaled` for the same commands: `task send` needs
+v0.12.0 or later, and `task wait` v0.18.0 or later.
+
 ## Before you start
 
 Trust the workflow in the console, under **Settings > Trusted workloads**: its
@@ -111,7 +115,7 @@ token](https://github.com/whiteredhouse/agentiscaled/blob/main/docs/getting-star
 ## What it does
 
 1. Installs [agentiscaled](https://github.com/whiteredhouse/agentiscaled) with its `install.sh`, checked
-   against the release's checksums, and puts it on `PATH`.
+   against the release's checksums, and puts it on `PATH` with its client, `agentiscale`.
 2. Asks GitHub for a token whose audience is the control service's URL followed by
    `/networks/` and your network's ID, so it can join only that network.
 3. Joins with it, then runs the node in the background with its API on a Unix socket
