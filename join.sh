@@ -28,9 +28,11 @@ Linux/X64 | Linux/ARM64 | macOS/X64 | macOS/ARM64) ;;
 esac
 
 # ---- the release, checked against its checksums by agentiscaled's install.sh ----
+# It installs the node, agentiscaled, and the client, agentiscale, which has the
+# task commands since v0.34.0. Earlier releases have the node alone.
 # The script is pinned to a commit of whiteredhouse/agentiscaled; bump it
 # there and here together.
-install_sh=https://raw.githubusercontent.com/whiteredhouse/agentiscaled/1318b68164e49a861c917f876a6533a0c1716d4c/install.sh
+install_sh=https://raw.githubusercontent.com/whiteredhouse/agentiscaled/f070014161de335e44b75f35bdb403307af7cdc3/install.sh
 min=v0.11.0
 version=${AGENTISCALE_VERSION:-latest}
 older() { [ "$(printf '%s\n' "$min" "$1" | sort -V | head -n 1)" != "$min" ]; }
